@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: 2023 Slavi Pantaleev
+# SPDX-FileCopyrightText: 2025 spatterlight
+# SPDX-FileCopyrightText: 2025, 2026 Suguru Hirahara
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Check existence of Maintainerr systemd service
+  ansible.builtin.stat:
+    path: "{{ devture_systemd_docker_base_systemd_path }}/{{ maintainerr_identifier }}.service"
+  register: maintainerr_service_stat
+
+- name: Uninstall Maintainerr systemd services and files
+  when: maintainerr_service_stat.stat.exists | bool
+  block:
+    - name: Ensure Maintainerr systemd service is stopped
+      ansible.builtin.service:
+        name: "{{ maintainerr_identifier }}"
+        state: stopped
+        enabled: false
+        daemon_reload: true
+
+    - name: Ensure Maintainerr systemd service does not exist
+      ansible.builtin.file:
+        path: "{{ devture_systemd_docker_base_systemd_path }}/{{ maintainerr_identifier }}.service"
+        state: absent
+
+    - name: Ensure Maintainerr support files do not exist
+      ansible.builtin.file:
+        path: "{{ maintainerr_base_path }}/{{ item }}"
+        state: absent
+      with_items:
+        - env
+        - labels
+
+    - name: Ensure Maintainerr local data path does not exist if empty
+      ansible.builtin.command:
+        cmd: "rmdir {{ maintainerr_data_path }}"
+      register: maintainerr_data_path_deletion_result
+      changed_when: maintainerr_data_path_deletion_result.rc == 0
+      failed_when: false
+
+    - name: Ensure Maintainerr base path does not exist if empty
+      ansible.builtin.command:
+        cmd: "rmdir {{ maintainerr_base_path }}"
+      register: maintainerr_base_path_deletion_result
+      changed_when: maintainerr_base_path_deletion_result.rc == 0
+      failed_when: false
+
+    - name: Ensure Maintainerr container network does not exist
+      when: maintainerr_container_network_deletion_enabled and maintainerr_container_network != 'host'
+      block:
+        - name: Ensure Maintainerr container network does not exist via community.docker.docker_network
+          when: devture_systemd_docker_base_container_network_creation_method == 'ansible-module'
+          community.docker.docker_network:
+            name: "{{ maintainerr_container_network }}"
+            state: absent
+          register: maintainerr_network_deletion_result_ansible_module
+
+        - name: Ensure Maintainerr container network does not exist via ansible.builtin.command
+          when: devture_systemd_docker_base_container_network_creation_method == 'command'
+          ansible.builtin.command:
+            cmd: >-
+              {{ devture_systemd_docker_base_host_command_docker }} network rm
+              {{ maintainerr_container_network }}
+          register: maintainerr_network_deletion_result_command
+          changed_when: maintainerr_container_network in maintainerr_network_deletion_result_command.stdout
+          failed_when: maintainerr_network_deletion_result_command.rc != 0 and 'not found' not in maintainerr_network_deletion_result_command.stderr
+
+- name: Check existence of Maintainerr local data path
+  ansible.builtin.stat:
+    path: "{{ maintainerr_data_path }}"
+  register: maintainerr_data_path_stat
+
+# We just want to notify the user. Deleting data is too destructive.
+- name: Inject the message about the remaining Maintainerr local data path
+  when: maintainerr_data_path_stat.stat.exists | bool
+  ansible.builtin.set_fact:
+    devture_playbook_runtime_messages_list: |
+      {{
+        devture_playbook_runtime_messages_list | default([])
+        +
+        [
+          "Note: As the local Maintainerr instance has been removed, some old data remains in `" + maintainerr_data_path + "`. Feel free to delete it."
+        ]
+      }}

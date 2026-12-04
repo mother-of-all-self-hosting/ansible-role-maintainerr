@@ -1,0 +1,96 @@
+# SPDX-FileCopyrightText: 2023-2026 Slavi Pantaleev
+# SPDX-FileCopyrightText: 2025 spatterlight
+# SPDX-FileCopyrightText: 2025, 2026 Suguru Hirahara
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Ensure Maintainerr paths exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0750"
+    owner: "{{ maintainerr_uid }}"
+    group: "{{ maintainerr_gid }}"
+  with_items:
+    - "{{ maintainerr_base_path }}"
+    - "{{ maintainerr_data_path }}"
+
+- name: Ensure Maintainerr support files installed
+  ansible.builtin.template:
+    src: "{{ role_path }}/templates/{{ item }}.j2"
+    dest: "{{ maintainerr_base_path }}/{{ item }}"
+    mode: "0640"
+    owner: "{{ maintainerr_uid }}"
+    group: "{{ maintainerr_gid }}"
+  with_items:
+    - env
+    - labels
+  register: maintainerr_support_files_result
+
+- name: Ensure Maintainerr container image is pulled via community.docker.docker_image_pull
+  when: devture_systemd_docker_base_container_image_pull_method == 'ansible-module'
+  community.docker.docker_image_pull:
+    name: "{{ maintainerr_container_image }}"
+    pull: always
+  register: maintainerr_container_image_pull_result_ansible_module
+  retries: "{{ devture_playbook_help_container_retries_count }}"
+  delay: "{{ devture_playbook_help_container_retries_delay }}"
+  until: maintainerr_container_image_pull_result_ansible_module is not failed
+
+- name: Ensure Maintainerr container image is pulled via ansible.builtin.command
+  when: devture_systemd_docker_base_container_image_pull_method == 'command'
+  ansible.builtin.command:
+    cmd: "{{ devture_systemd_docker_base_host_command_docker }} pull {{ maintainerr_container_image }}"
+  register: maintainerr_container_image_pull_result_command
+  retries: "{{ devture_playbook_help_container_retries_count }}"
+  delay: "{{ devture_playbook_help_container_retries_delay }}"
+  until: maintainerr_container_image_pull_result_command is not failed
+  changed_when: "'Downloaded newer image' in maintainerr_container_image_pull_result_command.stdout"
+
+- name: Run if 'host' network is not specified to be used
+  when: maintainerr_container_network != 'host'
+  block:
+    - name: Ensure Maintainerr container network is created via community.docker.docker_network
+      when: devture_systemd_docker_base_container_network_creation_method == 'ansible-module'
+      community.docker.docker_network:
+        enable_ipv6: "{{ devture_systemd_docker_base_ipv6_enabled }}"
+        name: "{{ maintainerr_container_network }}"
+        driver: bridge
+        driver_options: "{{ devture_systemd_docker_base_container_networks_driver_options }}"
+      register: maintainerr_network_creation_result_ansible_module
+
+    - name: Ensure Maintainerr container network is created via ansible.builtin.command
+      when: devture_systemd_docker_base_container_network_creation_method == 'command'
+      ansible.builtin.command:
+        cmd: >-
+          {{ devture_systemd_docker_base_host_command_docker }} network create
+          {% if devture_systemd_docker_base_ipv6_enabled %}--ipv6{% endif %}
+          {{ devture_systemd_docker_base_container_networks_driver_options_string }}
+          {{ maintainerr_container_network }}
+      register: maintainerr_network_creation_result_command
+      changed_when: maintainerr_network_creation_result_command.rc == 0
+      failed_when: maintainerr_network_creation_result_command.rc != 0 and 'already exists' not in maintainerr_network_creation_result_command.stderr
+
+- name: Ensure Maintainerr systemd service is present
+  ansible.builtin.template:
+    src: "{{ role_path }}/templates/systemd/maintainerr.service.j2"
+    dest: "{{ devture_systemd_docker_base_systemd_path }}/{{ maintainerr_identifier }}.service"
+    mode: "0644"
+  register: maintainerr_systemd_service_result
+
+- name: Determine whether Maintainerr container is stale
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/util/determine_container_staleness.yml"
+
+- name: Determine whether Maintainerr needs a restart
+  ansible.builtin.set_fact:
+    maintainerr_restart_necessary: >-
+      {{
+        maintainerr_support_files_result.changed | default(false)
+        or maintainerr_container_image_pull_result_ansible_module.changed | default(false)
+        or maintainerr_container_image_pull_result_command.changed | default(false)
+        or maintainerr_network_creation_result_ansible_module.changed | default(false)
+        or maintainerr_network_creation_result_command.changed | default(false)
+        or maintainerr_systemd_service_result.changed | default(false)
+        or maintainerr_container_stale | bool
+      }}
