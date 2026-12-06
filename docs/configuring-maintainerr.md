@@ -59,6 +59,8 @@ After adjusting the hostname, make sure to adjust your DNS records to point the 
 
 >[!NOTE]
 > The `maintainerr_path_prefix` variable can be adjusted to host under a subpath (e.g. `maintainerr_path_prefix: /maintainerr`).
+>
+> Under a subpath, Maintainerr does not apply a changed Collection Handler schedule until it is restarted, because its internal call to reload the schedule leaves out the subpath.
 
 ### Configuring HTTP Basic authentication
 

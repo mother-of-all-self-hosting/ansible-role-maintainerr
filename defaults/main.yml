@@ -128,6 +128,9 @@ maintainerr_container_extra_arguments_custom: []
 
 # A list of extra arguments to pass to the process inside the container
 # Example: ['--SOME_ARGUMENT']
+#
+# The image's start script (`/opt/app/start.sh`) does not pass arguments on to Maintainerr,
+# so these have no effect. Maintainerr is configured with environment variables instead.
 maintainerr_process_extra_arguments: "{{ maintainerr_process_extra_arguments_auto + maintainerr_process_extra_arguments_custom }}"
 maintainerr_process_extra_arguments_auto: []
 maintainerr_process_extra_arguments_custom: []
