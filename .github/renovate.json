@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Version bumps of Maintainerr stay human-reviewed pull requests: Maintainerr runs the migrations of its SQLite database on every start, with no step back down, which a fresh-install Molecule run cannot see."
+  ],
+  "extends": [
+    "github>mother-of-all-self-hosting/renovate-config#v1.1.0"
+  ],
+  "packageRules": [
+    {
+      "description": "ghcr.io/maintainerr/maintainerr tags its releases `X.Y.Z`, next to floating `X.Y`, `X`, `latest`, `main` and `development` tags and per-pull-request `pr-N` tags. This keeps a bump to the release tags.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/maintainerr/maintainerr"
+      ],
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
+    }
+  ]
+}
