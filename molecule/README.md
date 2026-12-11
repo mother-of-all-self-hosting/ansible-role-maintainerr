@@ -43,13 +43,17 @@ pip3 install -r ./molecule/requirements.txt
 
 ## Scenarios
 
-Currently there is one testing scenario available.
+Currently these testing scenarios are available:
 
 ### `default`
 
 Tests a standard Maintainerr installation.
 
 The scenario configures Maintainerr with values it would not pick by itself, so that every assertion is attributable to the role: a path prefix, a container port other than Maintainerr's own, a timezone that is neither the role's default nor the test host's, an additional environment variable, a uid the test image does not carry, and an additional volume whose marker file is read back from inside the container. It then asserts that the running Maintainerr reports itself healthy under the path prefix, in the role's timezone and with its usage report switched off, that it runs as the role's user, that the container runs with the role's environment, mounts and Traefik labels (with the basic-auth middleware on by default), and that it runs the version [`defaults/main.yml`](../defaults/main.yml) pins.
+
+### `default-stale-container`
+
+Tests that Maintainerr is still considered to need a restart when its configuration changed, but the service was not restarted afterwards (e.g. because a previous run failed midway).
 
 ## Running
 
