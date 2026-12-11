@@ -17,7 +17,7 @@ maintainerr_base_path: "/{{ maintainerr_identifier }}"
 maintainerr_data_path: "{{ maintainerr_base_path }}/data"
 
 # renovate: datasource=docker depName=ghcr.io/maintainerr/maintainerr versioning=semver
-maintainerr_version: 3.33.0
+maintainerr_version: 3.34.0
 
 maintainerr_uid: ""
 maintainerr_gid: ""
