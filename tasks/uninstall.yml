@@ -33,6 +33,11 @@
         - env
         - labels
 
+    - name: Ensure Maintainerr image source files path does not exist
+      ansible.builtin.file:
+        path: "{{ maintainerr_container_image_self_build_src_files_path }}"
+        state: absent
+
     - name: Ensure Maintainerr local data path does not exist if empty
       ansible.builtin.command:
         cmd: "rmdir {{ maintainerr_data_path }}"

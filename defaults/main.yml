@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2023-2025 Slavi Pantaleev
 # SPDX-FileCopyrightText: 2024 Sergio Durigan Junior
 # SPDX-FileCopyrightText: 2025 MASH project contributors
-# SPDX-FileCopyrightText: 2025, 2026 spatterlight
 # SPDX-FileCopyrightText: 2025, 2026 Suguru Hirahara
+# SPDX-FileCopyrightText: 2025, 2026 spatterlight
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -37,6 +37,12 @@ maintainerr_container_image_tag: "{{ maintainerr_version }}"
 maintainerr_container_image_registry_prefix: "{{ maintainerr_container_image_registry_prefix_upstream }}"
 maintainerr_container_image_registry_prefix_upstream: "{{ maintainerr_container_image_registry_prefix_upstream_default }}"
 maintainerr_container_image_registry_prefix_upstream_default: ghcr.io/
+
+maintainerr_container_image_self_build: false
+maintainerr_container_image_self_build_name: "maintainerr/maintainerr:{{ maintainerr_container_image_self_build_repo_version }}"
+maintainerr_container_image_self_build_repo: "https://github.com/maintainerr/maintainerr.git"
+maintainerr_container_image_self_build_repo_version: "{{ 'v' + maintainerr_version if maintainerr_version != 'latest' else 'main' }}"
+maintainerr_container_image_self_build_src_files_path: "{{ maintainerr_base_path }}/docker-src"
 
 # The base container network. It will be auto-created by this role if it doesn't exist already.
 maintainerr_container_network: "{{ maintainerr_identifier }}"
