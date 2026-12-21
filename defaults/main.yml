@@ -104,7 +104,6 @@ maintainerr_container_labels_traefik_additional_response_headers: "{{ maintainer
 maintainerr_container_labels_traefik_additional_response_headers_auto: |
   {{
     {}
-    | combine ({'X-XSS-Protection': maintainerr_http_header_xss_protection} if maintainerr_http_header_xss_protection else {})
     | combine ({'X-Content-Type-Options': maintainerr_http_header_content_type_options} if maintainerr_http_header_content_type_options else {})
     | combine ({'Content-Security-Policy': maintainerr_http_header_content_security_policy} if maintainerr_http_header_content_security_policy else {})
     | combine ({'Permissions-Policy': maintainerr_http_header_permissions_policy} if maintainerr_http_header_permissions_policy else {})
@@ -141,14 +140,6 @@ maintainerr_process_extra_arguments: "{{ maintainerr_process_extra_arguments_aut
 maintainerr_process_extra_arguments_auto: []
 maintainerr_process_extra_arguments_custom: []
 
-# Specifies the value of the `X-XSS-Protection` header
-# Stops pages from loading when they detect reflected cross-site scripting (XSS) attacks.
-#
-# Learn more about it is here:
-# - https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-XSS-Protection
-# - https://portswigger.net/web-security/cross-site-scripting/reflected
-maintainerr_http_header_xss_protection: "1; mode=block"
-
 # Specifies the value of the `X-Content-Type-Options` header.
 # See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options
 maintainerr_http_header_content_type_options: nosniff
@@ -159,22 +150,11 @@ maintainerr_http_header_content_security_policy: frame-ancestors 'self'
 
 # Specifies the value of the `Permissions-Policy` header.
 # See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy
-maintainerr_http_header_permissions_policy: "{{ 'interest-cohort=()' if maintainerr_floc_optout_enabled else '' }}"
+maintainerr_http_header_permissions_policy: ""
 
 # Specifies the value of the `Strict-Transport-Security` header.
 # See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
 maintainerr_http_header_strict_transport_security: "max-age=31536000; includeSubDomains{{ '; preload' if maintainerr_hsts_preload_enabled else '' }}"
-
-# Controls whether to send a "Permissions-Policy interest-cohort=();" header along with all responses
-#
-# Learn more about what it is here:
-# - https://www.eff.org/deeplinks/2021/03/googles-floc-terrible-idea
-# - https://paramdeo.com/blog/opting-your-website-out-of-googles-floc-network
-# - https://amifloced.org/
-#
-# Of course, a better solution is to just stop using browsers (like Chrome), which participate in such tracking practices.
-# See: `maintainerr_http_header_permissions_policy`
-maintainerr_floc_optout_enabled: true
 
 # Controls if HSTS preloading is enabled
 #
