@@ -21,7 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 This is an [Ansible](https://www.ansible.com/) role which installs [Maintainerr](https://maintainerr.info/) to run as a [Docker](https://www.docker.com/) container wrapped in a systemd service.
 
-Maintainerr keeps the library of a [Plex](https://www.plex.tv/), [Jellyfin](https://jellyfin.org/) or [Emby](https://emby.media/) media server tidy. It matches media against rules built from what the media server, the \*arr apps, Seerr and Tautulli know about it, shows the matches in a "Leaving soon" collection, and then removes them.
+Maintainerr cleans up the library of a [Plex](https://www.plex.tv/), [Jellyfin](https://jellyfin.org/) or [Emby](https://emby.media/) media server, removing media which matches the rules you set.
 
 See the project's [documentation](https://docs.maintainerr.info/) to learn what Maintainerr does and why it might be useful to you.
 
